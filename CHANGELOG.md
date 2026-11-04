@@ -7,6 +7,17 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+## [1.0.37] - 2026-11-03 - Idées de fonctionnalités ajoutées à la feuille de route
+
+### Ajouté [En attente]
+- **TODO** : ajout de six pistes à étudier : journal des messages supprimés, bump du serveur, anniversaires, règles vocales et XP, MP pour les événements et personnalisation du profil du bot par serveur.
+- Les pistes signalent les limites Discord, la conformité aux conditions des services, la confidentialité et les préférences des membres à vérifier avant toute implémentation.
+
+### Notes Techniques
+- Documentation uniquement ; aucun code, dépendance ou comportement modifié.
+
+---
+
 ## [1.0.36] - 2026-10-19 - Validation des identifiants de membre bot
 
 ### Corrigé [Résolu]

@@ -106,6 +106,15 @@ La connexion OAuth avec un vrai compte, l'accès à des serveurs réels et les c
 - [ ] Sauvegarder automatiquement SQLite tant qu'utilisée, tester restauration ; définir et tester sauvegarde/restauration PostgreSQL en production. **À réaliser puis valider :** restaurer une sauvegarde dans un environnement isolé, comparer données et mesurer durée/perte admissible.
 - [ ] Documenter invitation Discord avec permissions/intents minimaux, activation des intents privilégiés, OAuth et rotation des secrets. **À réaliser puis valider :** suivre la documentation avec une application/serveur de test et vérifier qu'aucune permission/intention superflue n'est demandée.
 
+## P2 — Idées de fonctionnalités à étudier
+
+- [ ] Étudier un journal des messages supprimés indiquant, lorsque c'est déterminable, qui a supprimé le message. **Limites à vérifier :** Discord ne fournit pas toujours l'auteur de la suppression ; l'identification peut dépendre des entrées d'audit log, des permissions, des intents et du cache du bot. Définir contenu collecté, accès, rétention et information des membres avant toute implémentation.
+- [ ] Étudier le bump automatique du serveur sur DISBOARD ou un service similaire. Vérifier d'abord l'existence d'une API/intégration autorisée et les conditions du service ; ne pas automatiser les commandes utilisateur ni contourner les règles anti-spam si ce n'est pas explicitement permis.
+- [ ] Ajouter des messages d'anniversaire configurables. Prévoir inscription/activation, fuseau horaire, salon et message, ainsi qu'une option de retrait et une gestion minimale des données personnelles.
+- [ ] Étudier le déplacement automatique des membres en vocal après une durée configurable de mute ou d'inactivité, et permettre de configurer les salons qui accordent ou non de l'XP vocale. Définir précisément les critères d'activité, les exceptions, les permissions requises et le comportement si le déplacement échoue.
+- [ ] Étudier l'envoi de MP aux membres qui se déclarent intéressés par un événement Discord. Vérifier les événements et permissions disponibles, respecter les préférences de notification, les refus de MP et les limites de débit ; éviter les envois répétés.
+- [ ] Étudier la personnalisation du nom et de l'avatar du bot par serveur. Confirmer les possibilités et limites actuelles des profils spécifiques à une guilde pour un bot, les permissions nécessaires et le comportement de repli avant de concevoir l'interface.
+
 ## Critères de livraison
 
 - [ ] Depuis un clone propre : installation verrouillée, préparation DB, configuration guidée des secrets et lancement sans manipulation cachée. **Confirmation :** exécuter sur machine/répertoire vierge en suivant uniquement le README et consigner chaque commande.
