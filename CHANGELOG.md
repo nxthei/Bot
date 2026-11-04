@@ -7,6 +7,16 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+## [1.0.42] - 2026-11-04 - Précisions des pistes de fonctionnalités
+
+### Modifié [Effectué]
+- **TODO** : retiré la personnalisation du nom/avatar du bot par serveur, mis en attente le bump automatisé, et précisé les propositions pour l'attribution prudente des suppressions, l'XP/déplacement vocal et les MP liés aux abonnements aux événements.
+
+### Notes Techniques
+- Documentation uniquement ; aucun code, schéma, dépendance ou comportement modifié.
+
+---
+
 ## [1.0.41] - 2026-11-04 - Réponses différées des commandes lentes
 
 ### Corrigé [Résolu]
