@@ -7,6 +7,19 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+## [1.0.38] - 2026-11-04 - Réconciliation sûre des tickets interrompus
+
+### Corrigé [Résolu]
+- **Tickets** : un `Unknown Channel` explicite de Discord est traité comme confirmation que le salon n'existe plus ; les autres erreurs de récupération sont journalisées et laissent le ticket `CLOSING` pour ne pas fermer sur une panne transitoire.
+
+### Ajouté [Effectué]
+- **Tests bot** : couverture de la réouverture d'un ticket dont le salon existe, de la clôture après confirmation d'absence et d'une panne transitoire suivie d'une réconciliation sur la même base temporaire.
+
+### Notes Techniques
+- Aucun paquet ajouté, aucune base locale utilisée et aucun appel Discord réel. `pnpm test` réussi (203/203 : bot 27/27, dashboard 176/176) ; `pnpm lint` et `pnpm build` réussis le 4 novembre 2026.
+
+---
+
 ## [1.0.37] - 2026-11-03 - Idées de fonctionnalités ajoutées à la feuille de route
 
 ### Ajouté [En attente]

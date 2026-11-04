@@ -225,6 +225,14 @@ async function seedTicket(client: PrismaClient, channelId: string): Promise<void
   });
 }
 
+async function seedClosingTicket(client: PrismaClient, channelId: string): Promise<void> {
+  await seedTicket(client, channelId);
+  await client.ticket.update({
+    where: { channelId },
+    data: { status: "CLOSING", closedBy: "Test#0001" },
+  });
+}
+
 function withImmediateCloseDelay(): () => void {
   const original = globalThis.setTimeout;
   globalThis.setTimeout = ((callback: () => void) => {
@@ -486,4 +494,80 @@ test("ticket owner, support role, and guild moderators can close tickets", async
       });
     });
   }
+});
+
+test("startup reconciliation restores OPEN when the ticket channel still exists", async () => {
+  const { TicketService } = await import("../src/services/ticketService");
+  await withTemporaryDatabase(async (client) => {
+    const channelId = "800000000000000005";
+    await seedTicketConfig(client);
+    await seedClosingTicket(client, channelId);
+    const fixture = makeGuild();
+    fixture.guild.channels.fetch = async () => ({ id: channelId }) as never;
+
+    await TicketService.reconcileClosingTickets(fixture.guild as never);
+
+    const ticket = await client.ticket.findUnique({ where: { channelId } });
+    assert.equal(ticket?.status, "OPEN");
+    assert.equal(ticket?.closedBy, null);
+    assert.equal(ticket?.openTicketKey, `${GUILD_ID}:${MEMBER_ID}`);
+    assert.equal(fixture.deleteCount(), 0, "reconciliation never deletes an existing channel");
+  });
+});
+
+test("startup reconciliation closes only when Discord confirms the channel is unknown", async () => {
+  const { TicketService } = await import("../src/services/ticketService");
+  await withTemporaryDatabase(async (client) => {
+    const channelId = "800000000000000006";
+    await seedTicketConfig(client);
+    await seedClosingTicket(client, channelId);
+    const fixture = makeGuild();
+    fixture.guild.channels.fetch = async () => {
+      throw Object.assign(new Error("Unknown Channel"), { code: 10003 });
+    };
+
+    await TicketService.reconcileClosingTickets(fixture.guild as never);
+
+    const ticket = await client.ticket.findUnique({ where: { channelId } });
+    assert.equal(ticket?.status, "CLOSED");
+    assert.equal(ticket?.openTicketKey, null);
+    assert.ok(ticket?.closedAt);
+    assert.equal(fixture.deleteCount(), 0);
+  });
+});
+
+test("startup reconciliation leaves CLOSING untouched on transient Discord errors and resolves it after restart", async () => {
+  const { TicketService } = await import("../src/services/ticketService");
+  await withTemporaryDatabase(async (client) => {
+    const channelId = "800000000000000007";
+    await seedTicketConfig(client);
+    await seedClosingTicket(client, channelId);
+    const fixture = makeGuild();
+    const originalConsoleError = console.error;
+    console.error = () => undefined;
+    try {
+      fixture.guild.channels.fetch = async () => {
+        throw new Error("Temporary Discord outage");
+      };
+      await TicketService.reconcileClosingTickets(fixture.guild as never);
+      assert.equal(
+        (await client.ticket.findUnique({ where: { channelId } }))?.status,
+        "CLOSING",
+        "an uncertain fetch result must not close or reopen the ticket"
+      );
+
+      fixture.guild.channels.fetch = async () => {
+        throw Object.assign(new Error("Unknown Channel"), { code: "10003" });
+      };
+      await TicketService.reconcileClosingTickets(fixture.guild as never);
+
+      const ticket = await client.ticket.findUnique({ where: { channelId } });
+      assert.equal(ticket?.status, "CLOSED");
+      assert.equal(ticket?.openTicketKey, null);
+      assert.ok(ticket?.closedAt);
+      assert.equal(fixture.deleteCount(), 0);
+    } finally {
+      console.error = originalConsoleError;
+    }
+  });
 });

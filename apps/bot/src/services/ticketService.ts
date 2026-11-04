@@ -20,6 +20,15 @@ function isUniqueConstraintError(error: unknown): error is { code: "P2002" } {
   );
 }
 
+function isUnknownChannelError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error.code === 10003 || error.code === "10003")
+  );
+}
+
 export class TicketService {
   public static async reconcileClosingTickets(guild: Guild) {
     const closingTickets = await prisma.ticket.findMany({
@@ -27,11 +36,27 @@ export class TicketService {
     });
 
     for (const ticket of closingTickets) {
+      let channelExists: boolean;
       try {
         const channel = await guild.channels.fetch(ticket.channelId);
+        channelExists = channel !== null;
+      } catch (error) {
+        // Only a missing channel confirms deletion; transient Discord errors must preserve CLOSING.
+        if (isUnknownChannelError(error)) {
+          channelExists = false;
+        } else {
+          console.error(
+            `[TicketService] Impossible de vérifier le salon du ticket ${ticket.id} au démarrage:`,
+            error
+          );
+          continue;
+        }
+      }
+
+      try {
         await prisma.ticket.update({
           where: { id: ticket.id },
-          data: channel
+          data: channelExists
             ? { status: "OPEN", closedBy: null }
             : {
                 status: "CLOSED",
