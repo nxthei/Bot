@@ -7,6 +7,16 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+## [1.0.39] - 2026-11-04 - Retours de vérification dashboard consignés
+
+### Modifié [Effectué]
+- **TODO** : consignation des retours utilisateur indiquant que les ressources Discord et les fonctions bienvenue/départ étaient opérationnelles lors de leur dernière vérification, sans marquer les vérifications détaillées comme terminées.
+
+### Notes Techniques
+- Documentation uniquement ; aucun code ni comportement modifié.
+
+---
+
 ## [1.0.38] - 2026-11-04 - Réconciliation sûre des tickets interrompus
 
 ### Corrigé [Résolu]
