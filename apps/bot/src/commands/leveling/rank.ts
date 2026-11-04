@@ -14,6 +14,7 @@ export const rankCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply();
     const targetUser = interaction.options.getUser("utilisateur") || interaction.user;
     const guildId = interaction.guild.id;
 
@@ -65,12 +66,11 @@ export const rankCommand: Command = {
         )
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Impossible de récupérer les données de niveau.",
-        ephemeral: true,
       });
     }
   },

@@ -22,6 +22,7 @@ export const warningsCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply({ ephemeral: true });
     const targetUser = interaction.options.getUser("cible", true);
 
     try {
@@ -36,9 +37,8 @@ export const warningsCommand: Command = {
       });
 
       if (warns.length === 0) {
-        await interaction.reply({
+        await interaction.editReply({
           content: `✅ **${targetUser.tag}** n'a aucun avertissement enregistré.`,
-          ephemeral: true,
         });
         return;
       }
@@ -57,12 +57,11 @@ export const warningsCommand: Command = {
         });
       });
 
-      await interaction.reply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Erreur lors de la récupération des avertissements.",
-        ephemeral: true,
       });
     }
   },

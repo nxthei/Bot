@@ -83,16 +83,17 @@ export async function onInteractionCreate(interaction: Interaction, client: BotC
       const guild = interaction.guild;
       if (!guild) return;
 
-      const role = guild.roles.cache.get(roleId);
-      if (!role || role.managed || role.id === guild.id) {
-        await interaction.reply({
-          content: "❌ Ce rôle n'existe plus sur le serveur.",
-          ephemeral: true,
-        });
-        return;
-      }
-
       try {
+        await interaction.deferReply({ ephemeral: true });
+
+        const role = guild.roles.cache.get(roleId);
+        if (!role || role.managed || role.id === guild.id) {
+          await interaction.editReply({
+            content: "❌ Ce rôle n'existe plus sur le serveur.",
+          });
+          return;
+        }
+
         const panel = await client.db.reactionRole.findFirst({
           where: {
             guildId: guild.id,
@@ -102,9 +103,8 @@ export async function onInteractionCreate(interaction: Interaction, client: BotC
           },
         });
         if (!panel) {
-          await interaction.reply({
+          await interaction.editReply({
             content: "❌ Ce bouton de rôle n'est plus actif.",
-            ephemeral: true,
           });
           return;
         }
@@ -112,32 +112,37 @@ export async function onInteractionCreate(interaction: Interaction, client: BotC
         const member = await guild.members.fetch(interaction.user.id);
         const botMember = await guild.members.fetchMe();
         if (role.position >= botMember.roles.highest.position) {
-          await interaction.reply({
+          await interaction.editReply({
             content: "❌ Le bot ne peut plus gérer ce rôle. Contactez un administrateur.",
-            ephemeral: true,
           });
           return;
         }
 
         if (member.roles.cache.has(roleId)) {
           await member.roles.remove(roleId);
-          await interaction.reply({
+          await interaction.editReply({
             content: `🗑️ Le rôle **${role.name}** vous a été retiré.`,
-            ephemeral: true,
           });
         } else {
           await member.roles.add(roleId);
-          await interaction.reply({
+          await interaction.editReply({
             content: `✅ Le rôle **${role.name}** vous a été attribué !`,
-            ephemeral: true,
           });
         }
       } catch (err) {
         console.error("Erreur lors de l'attribution du rôle :", err);
-        await interaction.reply({
-          content: "❌ Impossible de modifier votre rôle. Vérifiez les permissions et la hiérarchie du bot.",
-          ephemeral: true,
-        });
+        try {
+          const errorReply = {
+            content: "❌ Impossible de modifier votre rôle. Vérifiez les permissions et la hiérarchie du bot.",
+          };
+          if (interaction.replied || interaction.deferred) {
+            await interaction.editReply(errorReply);
+          } else {
+            await interaction.reply({ ...errorReply, ephemeral: true });
+          }
+        } catch (replyError) {
+          console.error("Impossible d'envoyer la réponse d'erreur au bouton de rôle :", replyError);
+        }
       }
       return;
     }

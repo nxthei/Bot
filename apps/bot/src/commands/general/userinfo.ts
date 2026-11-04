@@ -12,6 +12,7 @@ export const userinfoCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply();
     const user = interaction.options.getUser("utilisateur") || interaction.user;
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
 
@@ -48,6 +49,6 @@ export const userinfoCommand: Command = {
 
     embed.setTimestamp();
 
-    await interaction.reply({ embeds: [embed] });
+    await interaction.editReply({ embeds: [embed] });
   },
 };

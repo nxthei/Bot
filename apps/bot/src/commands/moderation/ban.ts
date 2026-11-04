@@ -30,22 +30,21 @@ export const banCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply({ ephemeral: true });
     const targetUser = interaction.options.getUser("cible", true);
     const reason = interaction.options.getString("raison") || "Aucune raison fournie";
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
 
     if (member && !(await isTargetBelowModerator(interaction, member))) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Vous ne pouvez pas bannir un membre de rang égal ou supérieur au vôtre.",
-        ephemeral: true,
       });
       return;
     }
 
     if (member && !member.bannable) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Je n'ai pas les permissions nécessaires pour bannir ce membre (rôle supérieur ou égal).",
-        ephemeral: true,
       });
       return;
     }
@@ -80,12 +79,11 @@ export const banCommand: Command = {
         .setDescription(`🔨 **${targetUser.tag}** a été banni du serveur.\n**Raison :** ${reason}`)
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Une erreur est survenue lors de l'exécution du bannissement.",
-        ephemeral: true,
       });
     }
   },

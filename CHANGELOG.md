@@ -7,6 +7,33 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+## [1.0.41] - 2026-11-04 - Réponses différées des commandes lentes
+
+### Corrigé [Résolu]
+- **Bot Discord** : les commandes de modération, `/rank` et `/userinfo` diffèrent leur réponse avant les accès réseau/DB et la mettent ensuite à jour, réduisant le risque d'expiration pendant le traitement. Les réponses de modération demeurent éphémères.
+
+### Ajouté [Effectué]
+- **Tests bot** : couverture des cinq commandes de modération, de `/rank` et `/userinfo`, du defer avant les opérations distantes/DB et d'une erreur DB sans seconde réponse initiale.
+
+### Notes Techniques
+- Aucun paquet ajouté ni appel Discord réel. `pnpm test` réussi (216/216 : bot 40/40, dashboard 176/176) ; `pnpm lint` et `pnpm build` réussis le 4 novembre 2026. Les limites de longueur des messages/embeds et les parcours Discord réels restent à traiter.
+
+---
+
+## [1.0.40] - 2026-11-04 - Réponse rapide aux boutons de rôles
+
+### Corrigé [Résolu]
+- **Bot Discord** : les boutons de rôles diffèrent leur réponse avant les accès DB/Discord et modifient ensuite cette réponse, y compris en cas d'erreur, plutôt que de tenter une seconde réponse initiale.
+- **Interactions expirées** : l'échec du defer ou de la réponse de repli est journalisé sans faire remonter un crash du handler.
+
+### Ajouté [Effectué]
+- **Tests bot** : couverture du defer avant les appels lents, de l'erreur de permission après defer et de l'expiration d'interaction.
+
+### Notes Techniques
+- Aucun paquet ajouté ni appel Discord réel. `pnpm test` réussi (206/206 : bot 30/30, dashboard 176/176) ; `pnpm lint` et `pnpm build` réussis le 4 novembre 2026. La validation des autres commandes/limites Discord reste ouverte.
+
+---
+
 ## [1.0.39] - 2026-11-04 - Retours de vérification dashboard consignés
 
 ### Modifié [Effectué]

@@ -30,29 +30,27 @@ export const warnCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply({ ephemeral: true });
     const targetUser = interaction.options.getUser("cible", true);
     const reason = interaction.options.getString("raison", true);
 
     if (targetUser.bot) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Vous ne pouvez pas avertir un bot.",
-        ephemeral: true,
       });
       return;
     }
 
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
     if (!member) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Ce membre n'est pas présent sur le serveur.",
-        ephemeral: true,
       });
       return;
     }
     if (!(await isTargetBelowModerator(interaction, member))) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Vous ne pouvez pas avertir un membre de rang égal ou supérieur au vôtre.",
-        ephemeral: true,
       });
       return;
     }
@@ -103,12 +101,11 @@ export const warnCommand: Command = {
         )
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Une erreur est survenue lors de l'avertissement.",
-        ephemeral: true,
       });
     }
   },

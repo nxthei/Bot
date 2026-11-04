@@ -44,31 +44,29 @@ export const timeoutCommand: Command = {
   async execute(interaction: ChatInputCommandInteraction, client: BotClient) {
     if (!interaction.guild) return;
 
+    await interaction.deferReply({ ephemeral: true });
     const targetUser = interaction.options.getUser("cible", true);
     const duration = interaction.options.getInteger("duree", true);
     const reason = interaction.options.getString("raison") || "Aucune raison fournie";
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
 
     if (!member) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Ce membre n'est pas présent sur le serveur.",
-        ephemeral: true,
       });
       return;
     }
 
     if (!(await isTargetBelowModerator(interaction, member))) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Vous ne pouvez pas appliquer un timeout à un membre de rang égal ou supérieur au vôtre.",
-        ephemeral: true,
       });
       return;
     }
 
     if (!member.moderatable) {
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Je n'ai pas les permissions pour mute ce membre.",
-        ephemeral: true,
       });
       return;
     }
@@ -112,12 +110,11 @@ export const timeoutCommand: Command = {
         )
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({
+      await interaction.editReply({
         content: "❌ Une erreur est survenue lors de l'application du timeout.",
-        ephemeral: true,
       });
     }
   },
