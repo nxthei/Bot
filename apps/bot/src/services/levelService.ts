@@ -101,8 +101,6 @@ export class LevelService {
         create: {
           guildId,
           userId,
-          userTag: message.author.tag,
-          avatarUrl: message.author.displayAvatarURL(),
           xp: gainedXp,
           level: newLevel,
           messagesCount: 1,
@@ -113,8 +111,6 @@ export class LevelService {
           level: newLevel,
           messagesCount: { increment: 1 },
           lastXpAt: now,
-          userTag: message.author.tag,
-          avatarUrl: message.author.displayAvatarURL(),
         },
       });
 

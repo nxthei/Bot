@@ -8,6 +8,7 @@ import {
 import prisma from "@bot/database";
 
 export const EVENT_REMINDER_WINDOW_MS = 60 * 60 * 1000;
+export const EVENT_SUBSCRIPTION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function isWithinEventReminderWindow(startAt: Date | null, now: Date): boolean {
   if (!startAt) return false;
@@ -31,9 +32,14 @@ export async function onScheduledEventUserAdd(
       guildId: event.guildId,
       eventId: event.id,
       userId: user.id,
+      eventEndsAt: getEventRetentionDate(event),
       subscribed: true,
     },
-    update: { subscribed: true, subscribedAt: new Date() },
+    update: {
+      subscribed: true,
+      subscribedAt: new Date(),
+      eventEndsAt: getEventRetentionDate(event),
+    },
   });
 
   if (subscription.notifiedAt || subscription.initialAttemptedAt) return;
@@ -68,6 +74,43 @@ export async function onScheduledEventUserRemove(
     where: { guildId: event.guildId, eventId: event.id, userId: user.id },
     data: { subscribed: false },
   });
+}
+
+export async function onScheduledEventUpdate(
+  event: GuildScheduledEvent | PartialGuildScheduledEvent
+): Promise<void> {
+  const eventEndsAt =
+    event.status === GuildScheduledEventStatus.Canceled
+      ? new Date()
+      : getEventRetentionDate(event);
+  if (!eventEndsAt) return;
+
+  await prisma.scheduledEventSubscription.updateMany({
+    where: { guildId: event.guildId, eventId: event.id },
+    data: { eventEndsAt },
+  });
+}
+
+export async function onScheduledEventDelete(
+  event: GuildScheduledEvent | PartialGuildScheduledEvent,
+  now = new Date()
+): Promise<void> {
+  await prisma.scheduledEventSubscription.updateMany({
+    where: { guildId: event.guildId, eventId: event.id },
+    data: { eventEndsAt: now },
+  });
+}
+
+export async function purgeExpiredEventSubscriptions(
+  now = new Date(),
+  client?: Client
+): Promise<number> {
+  if (client) await populateMissingEventRetentionDates(client, now);
+  const cutoff = new Date(now.getTime() - EVENT_SUBSCRIPTION_RETENTION_MS);
+  const result = await prisma.scheduledEventSubscription.deleteMany({
+    where: { eventEndsAt: { lte: cutoff } },
+  });
+  return result.count;
 }
 
 export async function processScheduledEventReminders(client: Client, now = new Date()): Promise<void> {
@@ -168,8 +211,62 @@ export function startScheduledEventReminderScheduler(client: Client): () => void
   return () => clearInterval(timer);
 }
 
+export function startEventSubscriptionPurgeScheduler(client: Client): () => void {
+  const runPurge = () => {
+    void purgeExpiredEventSubscriptions(new Date(), client)
+      .then((count) => {
+        if (count > 0) {
+          console.info(`[ScheduledEventNotifications] Purge de ${count} abonnement(s) expiré(s).`);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("[ScheduledEventNotifications] Échec de la purge des abonnements expirés:", error);
+      });
+  };
+  const timer = setInterval(runPurge, 24 * 60 * 60 * 1000);
+  timer.unref();
+  runPurge();
+  return () => clearInterval(timer);
+}
+
+async function populateMissingEventRetentionDates(client: Client, now: Date): Promise<void> {
+  const missingDates = await prisma.scheduledEventSubscription.findMany({
+    where: { eventEndsAt: null },
+    select: { id: true, guildId: true, eventId: true },
+  });
+
+  for (const subscription of missingDates) {
+    const guild = client.guilds.cache.get(subscription.guildId);
+    if (!guild) continue;
+
+    try {
+      const event = await guild.scheduledEvents.fetch(subscription.eventId);
+      const eventEndsAt =
+        event.status === GuildScheduledEventStatus.Canceled
+          ? now
+          : getEventRetentionDate(event);
+      if (!eventEndsAt) continue;
+      await prisma.scheduledEventSubscription.updateMany({
+        where: { id: subscription.id, eventEndsAt: null },
+        data: { eventEndsAt },
+      });
+    } catch (error) {
+      console.error(
+        `[ScheduledEventNotifications] Impossible de compléter la rétention de l'événement ${subscription.eventId} du serveur ${subscription.guildId}:`,
+        error
+      );
+    }
+  }
+}
+
 function formatEventStart(event: GuildScheduledEvent | PartialGuildScheduledEvent): string {
   return event.scheduledStartAt
     ? `<t:${Math.floor(event.scheduledStartAt.getTime() / 1000)}:F>`
     : "date à confirmer";
+}
+
+function getEventRetentionDate(
+  event: GuildScheduledEvent | PartialGuildScheduledEvent
+): Date | null {
+  return event.scheduledEndAt ?? event.scheduledStartAt ?? null;
 }

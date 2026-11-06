@@ -29,7 +29,7 @@ export const leaderboardCommand: Command = {
       const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
       const lines = topUsers.map((u, i) => {
         const medal = medals[i] || `\`#${i + 1}\``;
-        return `${medal} **${u.userTag || `<@${u.userId}>`}** — Niveau **${u.level}** (${u.xp.toLocaleString()} XP)`;
+        return `${medal} <@${u.userId}> — Niveau **${u.level}** (${u.xp.toLocaleString()} XP)`;
       });
 
       const embed = new EmbedBuilder()

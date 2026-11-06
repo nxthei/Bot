@@ -6,6 +6,7 @@ const configs: Array<Record<string, unknown>> = [];
 const birthdays: Array<Record<string, unknown>> = [];
 const deliveries = new Map<string, { id: string }>();
 const sent: Array<Record<string, unknown>> = [];
+let lastDeliveryCleanup: Record<string, unknown> | null = null;
 
 const prismaMock = {
   birthdayConfig: {
@@ -24,6 +25,10 @@ const prismaMock = {
       return delivery;
     },
     update: async () => undefined,
+    deleteMany: async (input: Record<string, unknown>) => {
+      lastDeliveryCleanup = input;
+      return { count: 2 };
+    },
   },
 };
 
@@ -42,6 +47,16 @@ test("birthday local date honors the configured server timezone", async () => {
     getLocalDateParts(new Date("2026-03-29T22:00:00.000Z"), "Europe/Paris"),
     { year: 2026, month: 3, day: 30, hour: 0, minute: 0 }
   );
+});
+
+test("birthday anti-duplicate markers expire 30 days after creation", async () => {
+  const { purgeExpiredBirthdayDeliveries } = await import("../src/services/birthdayService");
+  const now = new Date("2026-12-10T12:00:00.000Z");
+
+  assert.equal(await purgeExpiredBirthdayDeliveries(now), 2);
+  assert.deepEqual(lastDeliveryCleanup, {
+    where: { createdAt: { lte: new Date("2026-11-10T12:00:00.000Z") } },
+  });
 });
 
 test("birthday announcement is sent once with only the intended member mention", async () => {

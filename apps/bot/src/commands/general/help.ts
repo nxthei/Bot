@@ -39,7 +39,11 @@ export const helpCommand: Command = {
         },
         {
           name: "ℹ️ Général",
-          value: "`/ping` : Latence du bot\n`/serverinfo` : Informations du serveur\n`/userinfo` : Profil d'un membre",
+          value: "`/ping` : Latence du bot\n`/serverinfo` : Informations du serveur\n`/userinfo` : Profil d'un membre\n`/confidentialite` : Informations sur les données enregistrées\n`/mes-donnees supprimer-xp` : Effacer son profil XP",
+        },
+        {
+          name: "🔒 Données des membres",
+          value: "`/donnees supprimer` : Supprimer les données d'un membre dans ce serveur (administrateurs)",
         }
       )
       .setFooter({ text: "Dashboard disponible sur http://localhost:3000" })

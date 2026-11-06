@@ -8,23 +8,23 @@ datasource db {
 }
 
 model GuildConfig {
-  id             String          @id // Discord Guild ID
-  name           String          @default("Serveur Discord")
-  icon           String?
-  prefix         String          @default("!")
-  language       String          @default("fr")
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id        String   @id // Discord Guild ID
+  name      String   @default("Serveur Discord")
+  icon      String?
+  prefix    String   @default("!")
+  language  String   @default("fr")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  welcomeConfig  WelcomeConfig?
-  modConfig      ModConfig?
-  logConfig      LogConfig?
-  ticketConfig   TicketConfig?
-  levelConfig    LevelConfig?
-  sanctions      Sanction[]
-  tickets        Ticket[]
-  userLevels     UserLevel[]
-  reactionRoles  ReactionRole[]
+  welcomeConfig      WelcomeConfig?
+  modConfig          ModConfig?
+  logConfig          LogConfig?
+  ticketConfig       TicketConfig?
+  levelConfig        LevelConfig?
+  sanctions          Sanction[]
+  tickets            Ticket[]
+  userLevels         UserLevel[]
+  reactionRoles      ReactionRole[]
   birthdayConfig     BirthdayConfig?
   birthdays          BirthdayEntry[]
   birthdayDeliveries BirthdayDelivery[]
@@ -32,144 +32,142 @@ model GuildConfig {
 }
 
 model WelcomeConfig {
-  id             String       @id @default(cuid())
-  guildId        String       @unique
-  guild          GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  enabled        Boolean      @default(false)
-  channelId      String?
-  message        String       @default("Bienvenue {user} sur le serveur **{server}** ! Nous sommes maintenant {count} membres.")
-  useEmbed       Boolean      @default(true)
-  embedColor     String       @default("#F59E0B")
-  embedTitle     String       @default("Nouveau membre !")
-  autoRoleId     String?
-  
-  leaveEnabled   Boolean      @default(false)
+  id         String      @id @default(cuid())
+  guildId    String      @unique
+  guild      GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled    Boolean     @default(false)
+  channelId  String?
+  message    String      @default("Bienvenue {user} sur le serveur **{server}** ! Nous sommes maintenant {count} membres.")
+  useEmbed   Boolean     @default(true)
+  embedColor String      @default("#F59E0B")
+  embedTitle String      @default("Nouveau membre !")
+  autoRoleId String?
+
+  leaveEnabled   Boolean  @default(false)
   leaveChannelId String?
-  leaveMessage   String       @default("Au revoir {user}... Nous espérons te revoir bientôt !")
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  leaveMessage   String   @default("Au revoir {user}... Nous espérons te revoir bientôt !")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model ModConfig {
-  id               String       @id @default(cuid())
-  guildId          String       @unique
-  guild            GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  modRoleId        String?
-  adminRoleId      String?
-  muteRoleId       String?
-  logChannelId     String?
-  autoModAntiSpam  Boolean      @default(false)
-  autoModAntiLink  Boolean      @default(false)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  id              String      @id @default(cuid())
+  guildId         String      @unique
+  guild           GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  modRoleId       String?
+  adminRoleId     String?
+  muteRoleId      String?
+  logChannelId    String?
+  autoModAntiSpam Boolean     @default(false)
+  autoModAntiLink Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
 
 model Sanction {
-  id           String       @id @default(cuid())
+  id           String      @id @default(cuid())
   guildId      String
-  guild        GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild        GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
   userId       String
   userTag      String?
   moderatorId  String
   moderatorTag String?
-  type         String       // WARN, MUTE, KICK, BAN
-  reason       String       @default("Aucune raison spécifiée")
-  duration     Int?         // Durée en secondes pour un mute/timeout
-  createdAt    DateTime     @default(now())
+  type         String // WARN, MUTE, KICK, BAN
+  reason       String      @default("Aucune raison spécifiée")
+  duration     Int? // Durée en secondes pour un mute/timeout
+  createdAt    DateTime    @default(now())
 }
 
 model LogConfig {
-  id                  String       @id @default(cuid())
-  guildId             String       @unique
-  guild               GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  enabled             Boolean      @default(false)
+  id                  String      @id @default(cuid())
+  guildId             String      @unique
+  guild               GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled             Boolean     @default(false)
   modLogChannelId     String?
   messageLogChannelId String?
   memberLogChannelId  String?
   voiceLogChannelId   String?
   roleLogChannelId    String?
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 }
 
 model TicketConfig {
-  id               String       @id @default(cuid())
-  guildId          String       @unique
-  guild            GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  enabled          Boolean      @default(false)
+  id               String      @id @default(cuid())
+  guildId          String      @unique
+  guild            GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled          Boolean     @default(false)
   categoryId       String?
   supportRoleId    String?
   logChannelId     String?
   panelChannelId   String?
   panelMessageId   String?
-  panelTitle       String       @default("Assistance & Support")
-  panelDescription String       @default("Pour toute demande d'assistance, cliquez sur le bouton ci-dessous pour ouvrir un salon privé.")
-  buttonText       String       @default("📩 Ouvrir un ticket")
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  panelTitle       String      @default("Assistance & Support")
+  panelDescription String      @default("Pour toute demande d'assistance, cliquez sur le bouton ci-dessous pour ouvrir un salon privé.")
+  buttonText       String      @default("📩 Ouvrir un ticket")
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 }
 
 model Ticket {
-  id           String       @id @default(cuid())
-  guildId      String
-  guild        GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  channelId    String       @unique
-  userId       String
-  userTag      String?
-  status       String       @default("OPEN") // OPEN, CLOSING, CLOSED
+  id            String      @id @default(cuid())
+  guildId       String
+  guild         GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId     String      @unique
+  userId        String
+  userTag       String?
+  status        String      @default("OPEN") // OPEN, CLOSING, CLOSED
   openTicketKey String?     @unique
-  closedAt     DateTime?
-  closedBy     String?
-  createdAt    DateTime     @default(now())
+  closedAt      DateTime?
+  closedBy      String?
+  createdAt     DateTime    @default(now())
 }
 
 model LevelConfig {
-  id                 String       @id @default(cuid())
-  guildId            String       @unique
-  guild              GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  enabled            Boolean      @default(true)
-  xpPerMessageMin    Int          @default(15)
-  xpPerMessageMax    Int          @default(25)
-  cooldownSeconds    Int          @default(60)
-  announceChannelId  String?      // Si null, dans le même salon
-  announceMessage    String       @default("Bravo {user} ! Tu as atteint le niveau **{level}** ! 🎉")
-  ignoredChannelIds  String       @default("[]") // JSON tableau
-  voiceXpEnabled     Boolean      @default(false)
-  voiceXpPerMinute   Int          @default(5)
-  voiceIgnoredChannelIds String   @default("[]")
-  voiceMoveEnabled   Boolean      @default(false)
+  id                        String      @id @default(cuid())
+  guildId                   String      @unique
+  guild                     GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled                   Boolean     @default(true)
+  xpPerMessageMin           Int         @default(15)
+  xpPerMessageMax           Int         @default(25)
+  cooldownSeconds           Int         @default(60)
+  announceChannelId         String? // Si null, dans le même salon
+  announceMessage           String      @default("Bravo {user} ! Tu as atteint le niveau **{level}** ! 🎉")
+  ignoredChannelIds         String      @default("[]") // JSON tableau
+  voiceXpEnabled            Boolean     @default(false)
+  voiceXpPerMinute          Int         @default(5)
+  voiceIgnoredChannelIds    String      @default("[]")
+  voiceMoveEnabled          Boolean     @default(false)
   voiceMoveAfterMuteMinutes Int         @default(10)
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
 }
 
 model UserLevel {
-  id             String       @id @default(cuid())
-  guildId        String
-  guild          GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  userId         String
-  userTag        String?
-  avatarUrl      String?
-  xp             Int          @default(0)
-  level          Int          @default(0)
-  messagesCount  Int          @default(0)
-  lastXpAt       DateTime     @default(now())
+  id            String      @id @default(cuid())
+  guildId       String
+  guild         GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  userId        String
+  xp            Int         @default(0)
+  level         Int         @default(0)
+  messagesCount Int         @default(0)
+  lastXpAt      DateTime    @default(now())
 
   @@unique([guildId, userId])
 }
 
 model ReactionRole {
-  id           String       @id @default(cuid())
-  guildId      String
-  guild        GuildConfig  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  channelId    String
-  messageId    String
-  roleId       String
-  roleName     String?
-  emoji        String?
-  label        String       @default("Obtenir le rôle")
-  style        String       @default("PRIMARY") // PRIMARY, SECONDARY, SUCCESS, DANGER
-  createdAt    DateTime     @default(now())
+  id        String      @id @default(cuid())
+  guildId   String
+  guild     GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId String
+  messageId String
+  roleId    String
+  roleName  String?
+  emoji     String?
+  label     String      @default("Obtenir le rôle")
+  style     String      @default("PRIMARY") // PRIMARY, SECONDARY, SUCCESS, DANGER
+  createdAt DateTime    @default(now())
 }
 
 model BirthdayConfig {
@@ -215,6 +213,7 @@ model ScheduledEventSubscription {
   guild               GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
   eventId             String
   userId              String
+  eventEndsAt         DateTime?
   subscribed          Boolean     @default(true)
   subscribedAt        DateTime    @default(now())
   initialAttemptedAt  DateTime?
@@ -224,4 +223,5 @@ model ScheduledEventSubscription {
 
   @@unique([guildId, eventId, userId])
   @@index([guildId, subscribed, reminderAttemptedAt])
+  @@index([eventEndsAt])
 }

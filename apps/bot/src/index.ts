@@ -17,7 +17,10 @@ import { rankCommand } from "./commands/leveling/rank";
 import { leaderboardCommand } from "./commands/leveling/leaderboard";
 import { reactionRoleSetupCommand } from "./commands/roles/reactionrole-setup";
 import { birthdayCommand } from "./commands/general/birthday";
+import { privacyCommand } from "./commands/general/privacy";
+import { myDataCommand } from "./commands/general/my-data";
 import { voiceConfigCommand } from "./commands/leveling/voice-config";
+import { privacyDataCommand } from "./commands/moderation/privacy-data";
 
 // Événements
 import { onReady } from "./events/ready";
@@ -37,6 +40,9 @@ import { startVoiceProgressionScheduler } from "./services/voiceProgressionServi
 import {
   onScheduledEventUserAdd,
   onScheduledEventUserRemove,
+  onScheduledEventUpdate,
+  onScheduledEventDelete,
+  startEventSubscriptionPurgeScheduler,
   startScheduledEventReminderScheduler,
 } from "./services/scheduledEventNotificationService";
 
@@ -65,6 +71,9 @@ async function main() {
     reactionRoleSetupCommand,
     birthdayCommand,
     voiceConfigCommand,
+    privacyCommand,
+    myDataCommand,
+    privacyDataCommand,
   ];
 
   for (const cmd of allCommands) {
@@ -95,11 +104,22 @@ async function main() {
     void onScheduledEventUserRemove(event, user).catch((error: unknown) => {
       console.error("[ScheduledEventNotifications] Échec du retrait d'un abonnement:", error);
     });
+    client.on("guildScheduledEventUpdate", (_oldEvent, event) => {
+      void onScheduledEventUpdate(event).catch((error: unknown) => {
+        console.error("[ScheduledEventNotifications] Échec de la mise à jour des dates d'un événement:", error);
+      });
+    });
+    client.on("guildScheduledEventDelete", (event) => {
+      void onScheduledEventDelete(event).catch((error: unknown) => {
+        console.error("[ScheduledEventNotifications] Échec de l'archivage d'un événement supprimé:", error);
+      });
+    });
   });
 
   const stopBirthdayScheduler = startBirthdayScheduler(client);
   const stopVoiceScheduler = startVoiceProgressionScheduler(client);
   const stopScheduledEventScheduler = startScheduledEventReminderScheduler(client);
+  const stopEventSubscriptionPurge = startEventSubscriptionPurgeScheduler(client);
 
   let shutdownPromise: Promise<void> | undefined;
   let shuttingDown = false;
@@ -113,6 +133,7 @@ async function main() {
       stopBirthdayScheduler();
       stopVoiceScheduler();
       stopScheduledEventScheduler();
+      stopEventSubscriptionPurge();
       await client.db.$disconnect();
       console.log("✅ Connexion Discord et base de données fermées.");
     })();

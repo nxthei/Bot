@@ -158,16 +158,12 @@ async function awardVoiceXp(
     create: {
       guildId,
       userId,
-      userTag: member.user.tag,
-      avatarUrl: member.displayAvatarURL(),
       xp,
       level: LevelService.getLevelFromXp(xp),
       messagesCount: 0,
     },
     update: {
       xp: { increment: xp },
-      userTag: member.user.tag,
-      avatarUrl: member.displayAvatarURL(),
     },
   });
   const newLevel = LevelService.getLevelFromXp(userLevel.xp);

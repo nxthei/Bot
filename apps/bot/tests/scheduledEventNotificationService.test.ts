@@ -9,9 +9,14 @@ const subscription = {
   initialAttemptedAt: null as Date | null,
 };
 let updateCalls = 0;
+let lastUpsertInput: Record<string, unknown> | null = null;
+let lastDeleteManyInput: Record<string, unknown> | null = null;
 const prismaMock = {
   scheduledEventSubscription: {
-    upsert: async () => subscription,
+    upsert: async (input: Record<string, unknown>) => {
+      lastUpsertInput = input;
+      return subscription;
+    },
     update: async ({ data }: { data: Record<string, Date> }) => {
       updateCalls++;
       Object.assign(subscription, data);
@@ -23,6 +28,10 @@ const prismaMock = {
       return { count: 1 };
     },
     findMany: async () => [],
+    deleteMany: async (input: Record<string, unknown>) => {
+      lastDeleteManyInput = input;
+      return { count: 2 };
+    },
   },
 };
 
@@ -67,6 +76,38 @@ test("event subscription sends one initial DM and does not resend after re-subsc
   assert.equal(dmCount, 1);
   assert.equal(subscription.notifiedAt instanceof Date, true);
   assert.equal(updateCalls, 1);
+});
+
+test("event subscriptions retain only the scheduled end date for 30-day cleanup", async () => {
+  subscription.notifiedAt = null;
+  subscription.initialAttemptedAt = null;
+  const user = {
+    id: "600000000000000203",
+    send: async () => undefined,
+  } as unknown as User;
+  const endAt = new Date("2026-11-07T14:00:00.000Z");
+  const event = {
+    id: "800000000000000203",
+    guildId: "100000000000000203",
+    name: "Retention test event",
+    scheduledStartAt: new Date("2026-11-07T12:00:00.000Z"),
+    scheduledEndAt: endAt,
+  } as GuildScheduledEvent;
+  const { onScheduledEventUserAdd, purgeExpiredEventSubscriptions } = await import(
+    "../src/services/scheduledEventNotificationService"
+  );
+
+  await onScheduledEventUserAdd(event, user);
+  assert.equal(
+    ((lastUpsertInput?.create as Record<string, unknown>).eventEndsAt as Date).getTime(),
+    endAt.getTime()
+  );
+
+  const now = new Date("2026-12-10T12:00:00.000Z");
+  assert.equal(await purgeExpiredEventSubscriptions(now), 2);
+  assert.deepEqual(lastDeleteManyInput, {
+    where: { eventEndsAt: { lte: new Date("2026-11-10T12:00:00.000Z") } },
+  });
 });
 
 test("event unsubscription disables further event notifications", async () => {

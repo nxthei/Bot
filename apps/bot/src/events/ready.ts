@@ -3,9 +3,18 @@ import { BotClient } from "../client";
 import { config } from "../config";
 import { syncGuildConfig } from "../services/guildConfigService";
 import { TicketService } from "../services/ticketService";
+import { purgeExpiredEventSubscriptions } from "../services/scheduledEventNotificationService";
 
 export async function onReady(client: BotClient) {
   console.log(`🤖 Bot connecté en tant que ${client.user?.tag} (${client.user?.id})`);
+  try {
+    const deletedSubscriptions = await purgeExpiredEventSubscriptions(new Date(), client);
+    if (deletedSubscriptions > 0) {
+      console.info(`[ScheduledEventNotifications] Purge de ${deletedSubscriptions} abonnement(s) expiré(s).`);
+    }
+  } catch (error) {
+    console.error("[ScheduledEventNotifications] Échec du nettoyage initial des abonnements:", error);
+  }
 
   for (const guild of client.guilds.cache.values()) {
     try {

@@ -1,6 +1,8 @@
 import { Client, Guild, TextChannel } from "discord.js";
 import prisma from "@bot/database";
 
+export const BIRTHDAY_DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 export function isValidBirthday(month: number, day: number): boolean {
   if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12) {
     return false;
@@ -82,6 +84,17 @@ export async function processBirthdayAnnouncements(client: Client, now = new Dat
   }
 }
 
+export async function purgeExpiredBirthdayDeliveries(now = new Date()): Promise<number> {
+  const result = await prisma.birthdayDelivery.deleteMany({
+    where: {
+      createdAt: {
+        lte: new Date(now.getTime() - BIRTHDAY_DELIVERY_RETENTION_MS),
+      },
+    },
+  });
+  return result.count;
+}
+
 async function claimBirthdayDelivery(guildId: string, userId: string, year: number) {
   try {
     return await prisma.birthdayDelivery.create({
@@ -109,7 +122,30 @@ export function startBirthdayScheduler(client: Client): () => void {
       });
   }, 60_000);
   timer.unref();
-  return () => clearInterval(timer);
+  let retentionRunning = false;
+  const purgeExpiredDeliveries = () => {
+    if (retentionRunning) return;
+    retentionRunning = true;
+    void purgeExpiredBirthdayDeliveries()
+      .then((count) => {
+        if (count > 0) {
+          console.info(`[BirthdayService] Purge de ${count} marqueur(s) d'annonce expiré(s).`);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("[BirthdayService] Échec de la purge des marqueurs d'annonce expirés:", error);
+      })
+      .finally(() => {
+        retentionRunning = false;
+      });
+  };
+  const retentionTimer = setInterval(purgeExpiredDeliveries, 24 * 60 * 60 * 1000);
+  retentionTimer.unref();
+  purgeExpiredDeliveries();
+  return () => {
+    clearInterval(timer);
+    clearInterval(retentionTimer);
+  };
 }
 
 export function validateBirthdayTimezone(timezone: string): boolean {

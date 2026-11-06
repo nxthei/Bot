@@ -86,9 +86,14 @@ export const birthdayCommand: Command = {
       }
 
       if (subcommand === "retirer") {
-        await prisma.birthdayEntry.deleteMany({
-          where: { guildId: interaction.guild.id, userId: interaction.user.id },
-        });
+        await prisma.$transaction([
+          prisma.birthdayEntry.deleteMany({
+            where: { guildId: interaction.guild.id, userId: interaction.user.id },
+          }),
+          prisma.birthdayDelivery.deleteMany({
+            where: { guildId: interaction.guild.id, userId: interaction.user.id },
+          }),
+        ]);
         await interaction.editReply("✅ Ton anniversaire a été supprimé.");
         return;
       }

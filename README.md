@@ -259,6 +259,23 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+### [1.0.44] - 2026-11-06 - Confidentialité et gestion des données
+
+#### Ajouté [Effectué]
+- **Confidentialité** : commandes `/confidentialite` et `/mes-donnees supprimer-xp`, ainsi que `/donnees supprimer` réservée aux administrateurs et limitée au serveur courant.
+- **Effacement administrateur** : suppression ciblée des anniversaires, profils XP, abonnements, sanctions associées et métadonnées des tickets fermés ; les tickets ouverts restent intacts.
+- **Rétention** : purge des marqueurs d'annonce d'anniversaire après 30 jours et des abonnements aux événements 30 jours après leur date de fin.
+
+#### Modifié [Effectué]
+- **Minimisation XP** : les profils XP ne conservent plus les tags ni les avatars ; le classement utilise les identifiants Discord.
+- **Retrait d'anniversaire** : efface également les marqueurs d'annonce associés.
+
+#### Notes Techniques
+- **Prisma** : ajout de `eventEndsAt` aux abonnements d'événements et retrait des colonnes `userTag`/`avatarUrl` des profils XP. Client généré et schéma validé ; aucune migration, synchronisation ou base persistante touchée. Prévoir une sauvegarde et vérifier les données avant toute synchronisation en déploiement.
+- **Validation** : `pnpm test` réussi (230/230 : bot 54/54, dashboard 176/176), `pnpm lint` et `pnpm build` réussis. Aucun paquet ajouté ni appel Discord réel ; validation des commandes et permissions sur un serveur réel restante.
+
+---
+
 ### [1.0.43] - 2026-11-05 - Fonctionnalités anniversaires et vocales
 
 #### Ajouté [En cours]
@@ -274,6 +291,14 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 - **Aide** : documentation des nouvelles commandes.
 - **TODO** : consignation des comportements livrés et des validations Discord réelles restant à effectuer ; le bump automatisé reste en attente.
 - **Journal** : historique déplacé dans cette section du README ; les prochaines entrées seront ajoutées à sa fin.
+
+#### Politique de confidentialité [Décidée, réalisation restante — 2026-11-06]
+- Messages supprimés : contenu disponible publié uniquement dans le salon de logs, sans copie en DB ni purge automatique Discord.
+- Sanctions et métadonnées des tickets : pas d'expiration automatique ; suppression ciblée par un administrateur sur demande.
+- XP : score conservé tant que le module est actif ; ne plus conserver tag/avatar ; effacement du profil XP par le membre.
+- Anniversaires : inscription facultative jour/mois seulement, retrait par le membre.
+- Abonnements aux événements : suppression des enregistrements 30 jours après l'événement.
+- Réalisé en 1.0.44 : `/confidentialite` informe les membres ; `/donnees supprimer` permet une suppression ciblée par un administrateur sur le serveur courant. Le périmètre et les validations restantes figurent dans [TODO.md](./TODO.md).
 
 #### Notes Techniques
 - Schéma Prisma étendu ; client généré, aucune base persistante n'a été modifiée. Les tests existants utilisent leur base SQLite temporaire jetable. Exécuter `pnpm db:push` dans l'environnement de déploiement avant d'activer ces fonctions. Aucun paquet ajouté ni appel Discord réel.
