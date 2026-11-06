@@ -14,6 +14,7 @@ const commandPermissions = {
   clear: PermissionFlagsBits.ManageMessages,
   "ticket-setup": PermissionFlagsBits.Administrator,
   "reactionrole-setup": PermissionFlagsBits.ManageRoles,
+  vocal: PermissionFlagsBits.Administrator,
 } as const;
 
 export async function onInteractionCreate(interaction: Interaction, client: BotClient) {

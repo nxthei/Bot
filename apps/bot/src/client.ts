@@ -5,13 +5,14 @@ import {
   Partials,
   SlashCommandBuilder,
   SlashCommandOptionsOnlyBuilder,
+  SlashCommandSubcommandsOnlyBuilder,
   ChatInputCommandInteraction,
   AutocompleteInteraction,
 } from "discord.js";
 import prisma from "@bot/database";
 
 export interface Command {
-  data: SlashCommandBuilder | SlashCommandOptionsOnlyBuilder;
+  data: SlashCommandBuilder | SlashCommandOptionsOnlyBuilder | SlashCommandSubcommandsOnlyBuilder;
   execute: (interaction: ChatInputCommandInteraction, client: BotClient) => Promise<unknown>;
   autocomplete?: (interaction: AutocompleteInteraction, client: BotClient) => Promise<unknown>;
 }
@@ -29,6 +30,7 @@ export class BotClient extends Client {
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.GuildVoiceStates,
+        GatewayIntentBits.GuildScheduledEvents,
       ],
       partials: [
         Partials.Message,

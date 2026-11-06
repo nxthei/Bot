@@ -25,6 +25,10 @@ model GuildConfig {
   tickets        Ticket[]
   userLevels     UserLevel[]
   reactionRoles  ReactionRole[]
+  birthdayConfig     BirthdayConfig?
+  birthdays          BirthdayEntry[]
+  birthdayDeliveries BirthdayDelivery[]
+  eventSubscriptions ScheduledEventSubscription[]
 }
 
 model WelcomeConfig {
@@ -130,6 +134,11 @@ model LevelConfig {
   announceChannelId  String?      // Si null, dans le même salon
   announceMessage    String       @default("Bravo {user} ! Tu as atteint le niveau **{level}** ! 🎉")
   ignoredChannelIds  String       @default("[]") // JSON tableau
+  voiceXpEnabled     Boolean      @default(false)
+  voiceXpPerMinute   Int          @default(5)
+  voiceIgnoredChannelIds String   @default("[]")
+  voiceMoveEnabled   Boolean      @default(false)
+  voiceMoveAfterMuteMinutes Int         @default(10)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 }
@@ -161,4 +170,58 @@ model ReactionRole {
   label        String       @default("Obtenir le rôle")
   style        String       @default("PRIMARY") // PRIMARY, SECONDARY, SUCCESS, DANGER
   createdAt    DateTime     @default(now())
+}
+
+model BirthdayConfig {
+  id        String      @id @default(cuid())
+  guildId   String      @unique
+  guild     GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled   Boolean     @default(false)
+  channelId String?
+  timezone  String      @default("Europe/Paris")
+  message   String      @default("Joyeux anniversaire {user} ! 🎂")
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model BirthdayEntry {
+  id        String      @id @default(cuid())
+  guildId   String
+  guild     GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  userId    String
+  month     Int
+  day       Int
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([guildId, userId])
+}
+
+model BirthdayDelivery {
+  id        String      @id @default(cuid())
+  guildId   String
+  guild     GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  sentAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@unique([guildId, userId, year])
+}
+
+model ScheduledEventSubscription {
+  id                  String      @id @default(cuid())
+  guildId             String
+  guild               GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  eventId             String
+  userId              String
+  subscribed          Boolean     @default(true)
+  subscribedAt        DateTime    @default(now())
+  initialAttemptedAt  DateTime?
+  notifiedAt          DateTime?
+  reminderAttemptedAt DateTime?
+  reminderSentAt      DateTime?
+
+  @@unique([guildId, eventId, userId])
+  @@index([guildId, subscribed, reminderAttemptedAt])
 }

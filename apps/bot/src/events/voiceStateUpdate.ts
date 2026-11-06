@@ -1,7 +1,9 @@
 import { EmbedBuilder, VoiceState } from "discord.js";
 import { LogService } from "../services/logService";
+import { trackVoiceState } from "../services/voiceProgressionService";
 
 export async function onVoiceStateUpdate(oldState: VoiceState, newState: VoiceState) {
+  trackVoiceState(newState);
   if (oldState.channelId === newState.channelId) return;
 
   const member = newState.member ?? oldState.member;

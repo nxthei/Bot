@@ -10,7 +10,7 @@ export const helpCommand: Command = {
     const embed = new EmbedBuilder()
       .setTitle("🤖 Menu d'aide du Bot")
       .setDescription(
-        "Ce bot est entièrement personnalisable depuis le **Dashboard Web** !\nVoici la liste des commandes disponibles :"
+        "Plusieurs modules sont configurables depuis le **Dashboard Web** ; d'autres se règlent avec les commandes ci-dessous."
       )
       .setColor(0x5865F2)
       .addFields(
@@ -26,7 +26,12 @@ export const helpCommand: Command = {
         {
           name: "🏆 Niveaux & XP",
           value:
-            "`/rank` : Afficher son niveau et sa progression\n`/leaderboard` : Afficher les meilleurs membres",
+            "`/rank` : Afficher son niveau et sa progression\n`/leaderboard` : Afficher les meilleurs membres\n`/vocal` : Configurer l'XP vocale et les salons exclus (administrateurs)",
+        },
+        {
+          name: "🎂 Anniversaires",
+          value:
+            "`/anniversaire inscrire` : Enregistrer jour/mois\n`/anniversaire retirer` : Supprimer ses données\n`/anniversaire configurer` : Configurer le salon, le fuseau et le message (administrateurs)",
         },
         {
           name: "🎭 Rôles & Boutons",

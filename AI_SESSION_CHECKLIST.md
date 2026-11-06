@@ -54,7 +54,7 @@ pnpm build
 ## 4) Règles du projet
 
 - respecter les directives de [AGENTS.md](./AGENTS.md)
-- mettre à jour [CHANGELOG.md](./CHANGELOG.md) à chaque changement notable
+- ajouter une entrée en haut de la section « Historique des modifications » du [README.md](./README.md) à chaque changement notable
 - ne pas modifier la base de données locale sans confirmation expresse
 - vérifier les dépendances monorepo/workspaces avant de toucher des imports partagés
 - préserver les conventions Prisma / Discord.js / Next.js du projet

@@ -16,6 +16,8 @@ import { ticketSetupCommand } from "./commands/tickets/ticket-setup";
 import { rankCommand } from "./commands/leveling/rank";
 import { leaderboardCommand } from "./commands/leveling/leaderboard";
 import { reactionRoleSetupCommand } from "./commands/roles/reactionrole-setup";
+import { birthdayCommand } from "./commands/general/birthday";
+import { voiceConfigCommand } from "./commands/leveling/voice-config";
 
 // Événements
 import { onReady } from "./events/ready";
@@ -30,6 +32,13 @@ import { onMessageUpdate } from "./events/messageUpdate";
 import { onGuildMemberUpdate } from "./events/guildMemberUpdate";
 import { onVoiceStateUpdate } from "./events/voiceStateUpdate";
 import { onInteractionCreate } from "./events/interactionCreate";
+import { startBirthdayScheduler } from "./services/birthdayService";
+import { startVoiceProgressionScheduler } from "./services/voiceProgressionService";
+import {
+  onScheduledEventUserAdd,
+  onScheduledEventUserRemove,
+  startScheduledEventReminderScheduler,
+} from "./services/scheduledEventNotificationService";
 
 async function main() {
   console.log("🚀 Initialisation du Bot Discord...");
@@ -54,6 +63,8 @@ async function main() {
     rankCommand,
     leaderboardCommand,
     reactionRoleSetupCommand,
+    birthdayCommand,
+    voiceConfigCommand,
   ];
 
   for (const cmd of allCommands) {
@@ -75,6 +86,20 @@ async function main() {
   client.on("messageDelete", onMessageDelete);
   client.on("messageUpdate", onMessageUpdate);
   client.on("interactionCreate", (interaction) => onInteractionCreate(interaction, client));
+  client.on("guildScheduledEventUserAdd", (event, user) => {
+    void onScheduledEventUserAdd(event, user).catch((error: unknown) => {
+      console.error("[ScheduledEventNotifications] Échec du traitement d'un abonnement:", error);
+    });
+  });
+  client.on("guildScheduledEventUserRemove", (event, user) => {
+    void onScheduledEventUserRemove(event, user).catch((error: unknown) => {
+      console.error("[ScheduledEventNotifications] Échec du retrait d'un abonnement:", error);
+    });
+  });
+
+  const stopBirthdayScheduler = startBirthdayScheduler(client);
+  const stopVoiceScheduler = startVoiceProgressionScheduler(client);
+  const stopScheduledEventScheduler = startScheduledEventReminderScheduler(client);
 
   let shutdownPromise: Promise<void> | undefined;
   let shuttingDown = false;
@@ -85,6 +110,9 @@ async function main() {
     console.log(`🛑 Arrêt du bot demandé (${signal}).`);
     shutdownPromise = (async () => {
       client.destroy();
+      stopBirthdayScheduler();
+      stopVoiceScheduler();
+      stopScheduledEventScheduler();
       await client.db.$disconnect();
       console.log("✅ Connexion Discord et base de données fermées.");
     })();
