@@ -1,6 +1,5 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import prisma from "@bot/database";
 import { assertDashboardEnvironment, authOptions } from "@/lib/auth";
 import { logDiscordException, logDiscordHttpFailure } from "@/lib/guild-access";
 import { requestDiscord } from "@/lib/discord-api";
@@ -52,8 +51,36 @@ export async function GET() {
         return false;
       }
     });
-    const configuredGuilds = await prisma.guildConfig.findMany({ select: { id: true } });
-    const configuredGuildIds = new Set(configuredGuilds.map((guild) => guild.id));
+    const botToken = process.env.DISCORD_TOKEN;
+    if (!botToken) {
+      return NextResponse.json({ error: "SERVICE_UNAVAILABLE" }, { status: 503 });
+    }
+
+    const botPresence = await Promise.all(
+      manageableGuilds.map(async (guild) => {
+        const response = await requestDiscord(
+          `https://discord.com/api/v10/guilds/${guild.id}`,
+          {
+            headers: { Authorization: `Bot ${botToken}` },
+            cache: "no-store",
+          }
+        );
+
+        if (response.status === 403 || response.status === 404) {
+          return [guild.id, false] as const;
+        }
+        if (!response.ok) {
+          await logDiscordHttpFailure(
+            "GET /api/guilds bot membership",
+            response,
+            [botToken]
+          );
+          throw new Error(`Discord bot membership check failed with HTTP ${response.status}`);
+        }
+        return [guild.id, true] as const;
+      })
+    );
+    const botPresenceByGuild = new Map(botPresence);
 
     return NextResponse.json({
       guilds: manageableGuilds.map((guild) => ({
@@ -63,11 +90,14 @@ export async function GET() {
           ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${guild.icon.startsWith("a_") ? "gif" : "png"}?size=128`
           : null,
         approximateMemberCount: guild.approximate_member_count ?? null,
-        botPresent: configuredGuildIds.has(guild.id),
+        botPresent: botPresenceByGuild.get(guild.id) ?? false,
       })),
     });
   } catch (error) {
-    logDiscordException("GET /api/guilds", error, [session.accessToken]);
+    logDiscordException("GET /api/guilds", error, [
+      session.accessToken,
+      process.env.DISCORD_TOKEN ?? "",
+    ]);
     return NextResponse.json({ error: "GUILDS_UNAVAILABLE" }, { status: 502 });
   }
 }

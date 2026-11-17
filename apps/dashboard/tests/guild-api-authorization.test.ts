@@ -484,31 +484,64 @@ test("GET /api/guilds requires a session and returns manageable guilds for a val
   const route = await import("../src/app/api/guilds/route");
   const previousSession = activeSession;
   const previousFetch = globalThis.fetch;
+  const previousBotIsInGuild = botIsInGuild;
+  const previousUserPermissions = userPermissions;
   t.after(() => {
     activeSession = previousSession;
     globalThis.fetch = previousFetch;
+    botIsInGuild = previousBotIsInGuild;
+    userPermissions = previousUserPermissions;
   });
 
   activeSession = null;
   const unauthorized = await route.GET();
   assert.equal(unauthorized.status, 401);
 
-  await withTemporaryDatabase(async () => {
+  await withTemporaryDatabase(async (client) => {
     activeSession = { accessToken: "test-only-session-token" };
-    globalThis.fetch = async () =>
-      jsonResponse([
+    userPermissions = String(ADMINISTRATOR);
+    await client.guildConfig.create({ data: { id: GUILD_ID } });
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/users/@me/guilds") {
+        return jsonResponse([
+          {
+            id: GUILD_ID,
+            name: "Authorized test guild",
+            icon: null,
+            permissions: String(ADMINISTRATOR),
+            approximate_member_count: 4,
+          },
+        ]);
+      }
+      if (url.pathname === `/api/v10/guilds/${GUILD_ID}`) {
+        return botIsInGuild
+          ? jsonResponse({ id: GUILD_ID })
+          : jsonResponse({ message: "Unknown Guild" }, 404);
+      }
+      throw new Error(`Unexpected Discord request: ${url.pathname}`);
+    };
+
+    botIsInGuild = true;
+    const authorized = await route.GET();
+    assert.equal(authorized.status, 200);
+    assert.deepEqual(await authorized.json(), {
+      guilds: [
         {
           id: GUILD_ID,
           name: "Authorized test guild",
           icon: null,
-          permissions: String(ADMINISTRATOR),
-          approximate_member_count: 4,
+          approximateMemberCount: 4,
+          botPresent: true,
         },
-      ]);
+      ],
+    });
 
-    const authorized = await route.GET();
-    assert.equal(authorized.status, 200);
-    assert.deepEqual(await authorized.json(), {
+    clearDiscordApiCache();
+    botIsInGuild = false;
+    const botRemoved = await route.GET();
+    assert.equal(botRemoved.status, 200);
+    assert.deepEqual(await botRemoved.json(), {
       guilds: [
         {
           id: GUILD_ID,

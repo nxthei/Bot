@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { SessionControls } from "@/components/providers/SessionControls";
 import Link from "next/link";
 import { Bot, Shield, ExternalLink } from "lucide-react";
 
@@ -48,6 +49,7 @@ export default function RootLayout({
                   <span>Discord Dev Portal</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
+                <SessionControls />
               </div>
             </div>
           </header>

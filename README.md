@@ -259,6 +259,17 @@ Statuts utilisés : [Effectué], [Terminé], [En cours], [En attente], [Résolu]
 
 ---
 
+### [1.0.45] - 2026-11-16 - Connexion et déconnexion du dashboard
+
+#### Ajouté [Effectué]
+- **Session dashboard** : bouton à droite de l'en-tête, après « Discord Dev Portal » ; propose « Se connecter » via Discord sans session et « Se déconnecter » lorsque la session est active.
+
+#### Notes Techniques
+- **Correction de présence** : la liste vérifie désormais l'appartenance réelle du bot via Discord au lieu de déduire « Bot Actif » de la configuration conservée après son retrait ; le test simule la présence puis le kick avec une configuration DB encore existante.
+- **Validation** : `pnpm test` réussi (233/233 : bot 54/54, dashboard 179/179), `pnpm lint` et `pnpm build` réussis après correction. Trois tests couvrent les actions de connexion/déconnexion et l'état de chargement. Connexion avec les comptes principal et secondaire, déconnexion et reconnexion confirmées manuellement le 16 novembre ; après reconnexion secondaire, le serveur sans permission reste absent. L'ancienne URL protégée redirige après déconnexion vers `/dashboard?error=session-expired` sans afficher les réglages. Le compte principal autorisé voit « Bot Actif »/« Configurer » sur le serveur équipé et sa configuration s'ouvre ; un ID invalide affiche une 404 sans réglages (test manuel du 17 novembre). Le retrait du bot d'un serveur déjà configuré laissait auparavant l'indicateur actif ; après correction, le retrait affiche « Non configuré »/« Inviter le bot » et la réinvitation rétablit « Bot Actif »/« Configurer », confirmés manuellement le 17 novembre.
+
+---
+
 ### [1.0.44] - 2026-11-06 - Confidentialité et gestion des données
 
 #### Ajouté [Effectué]
